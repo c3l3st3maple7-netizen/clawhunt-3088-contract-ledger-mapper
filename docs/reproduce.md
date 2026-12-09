@@ -22,7 +22,7 @@ export CONTRACT_LEDGER_AS_OF=2026-12-09
 sh scripts/test.sh
 ```
 
-`scripts/test.sh` 依次执行：
+`scripts/test.sh` 依次执行（脚本变量可覆盖：`PG_BASE` 数据目录、`PG_PORT` 端口、`PG_BIN`/`PG_LIB` 二进制与库、`PG_TEMPLATE` 预置集群模板；没有模板时用 `initdb` 新建集群，本沙箱因 uid 无 passwd 记录无法运行 initdb，因此用 `PG_TEMPLATE` 复制）：
 
 1. `scripts/pg_start.sh` — 复制干净模板集群、设 SCRAM 口令、`127.0.0.1` 上起 PostgreSQL 16.4（打印 `select version()`）；
 2. 清空 `public` schema（证明"从空库安装"）；

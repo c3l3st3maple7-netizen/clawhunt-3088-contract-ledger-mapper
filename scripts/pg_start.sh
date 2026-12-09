@@ -1,8 +1,10 @@
 #!/bin/sh
 # Start PostgreSQL 16 on TCP 127.0.0.1 with SCRAM password auth.
-# initdb cannot run as this uid (passwd lookup fails), so a clean template cluster
-# is copied, the role password is set over a trust socket, and pg_hba is switched
-# to scram-sha-256 before the tests connect.
+#
+# Where initdb cannot run (this sandbox: no passwd entry for the uid), a prepared
+# template cluster is copied (PG_TEMPLATE). Where it can, a fresh cluster is
+# initialised. Either way the role password is set over a trust socket and pg_hba
+# is switched to scram-sha-256 before the tests connect.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -30,7 +32,15 @@ else
   if [ ! -s "$BASE/data/PG_VERSION" ]; then
     rm -rf "$BASE/data"
     mkdir -p "$BASE/data"
-    cp -a "${PG_TEMPLATE:-/workspace/bounty-work/.pgt/data}/." "$BASE/data/"
+    TEMPLATE=${PG_TEMPLATE:-/workspace/bounty-work/.pgt/data}
+    if [ -d "$TEMPLATE" ]; then
+      # A prepared template cluster is copied when one is available; otherwise a
+      # fresh cluster is initialised, which is what a normal machine needs.
+      cp -a "$TEMPLATE/." "$BASE/data/"
+    else
+      "$PG_BIN/initdb" -D "$BASE/data" -U "$DB_USER" --encoding=UTF8 \
+        --auth-local=trust --auth-host=trust >/dev/null
+    fi
     chmod 700 "$BASE/data"
   fi
   rm -f "$BASE/data/postmaster.pid"
