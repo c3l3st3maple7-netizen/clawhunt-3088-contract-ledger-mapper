@@ -1,0 +1,94 @@
+"""The Alembic migration must go up, down and back up on a real PostgreSQL 16."""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import uuid
+from collections.abc import Iterator
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _parts() -> dict[str, str]:
+    dsn = os.environ["DATABASE_URL"].replace("postgresql+psycopg", "postgresql")
+    parsed = urlsplit(dsn)
+    return {
+        "host": parsed.hostname or "127.0.0.1",
+        "port": str(parsed.port or 5432),
+        "user": unquote(parsed.username or "postgres"),
+        "password": unquote(parsed.password or ""),
+        "database": (parsed.path or "/postgres").lstrip("/"),
+    }
+
+
+@pytest.fixture()
+def scratch_database() -> Iterator[str]:
+    import psycopg
+
+    parts = _parts()
+    name = f"qa_3088_mig_{uuid.uuid4().hex[:8]}"
+    admin = (
+        f"host={parts['host']} port={parts['port']} user={parts['user']} "
+        f"password={parts['password']} dbname=postgres"
+    )
+    try:
+        with psycopg.connect(admin, autocommit=True) as conn:
+            conn.execute(f'CREATE DATABASE "{name}"')
+    except Exception as exc:  # pragma: no cover - depends on role privileges
+        pytest.skip(f"cannot create a scratch database: {exc}")
+    url = (
+        f"postgresql+psycopg://{parts['user']}:{parts['password']}@"
+        f"{parts['host']}:{parts['port']}/{name}"
+    )
+    yield url
+    with psycopg.connect(admin, autocommit=True) as conn:
+        conn.execute(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
+
+
+def run_alembic(url: str, *args: str) -> subprocess.CompletedProcess[str]:
+    env = {**os.environ, "DATABASE_URL": url}
+    return subprocess.run(
+        ["python3", "-m", "alembic", *args],
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=180,
+        check=False,
+    )
+
+
+def test_migration_round_trip(scratch_database: str) -> None:
+    up = run_alembic(scratch_database, "upgrade", "head")
+    assert up.returncode == 0, up.stderr
+
+    check = run_alembic(scratch_database, "check")
+    assert check.returncode == 0, check.stderr
+    assert "No new upgrade operations detected" in (check.stdout + check.stderr)
+
+    down = run_alembic(scratch_database, "downgrade", "base")
+    assert down.returncode == 0, down.stderr
+
+    again = run_alembic(scratch_database, "upgrade", "head")
+    assert again.returncode == 0, again.stderr
+
+    import psycopg
+
+    parts = _parts()
+    name = scratch_database.rsplit("/", 1)[-1]
+    conninfo = (
+        f"host={parts['host']} port={parts['port']} user={parts['user']} "
+        f"password={parts['password']} dbname={name}"
+    )
+    with psycopg.connect(conninfo) as conn:
+        tables = conn.execute(
+            "select count(*) from information_schema.tables where table_schema = 'public'"
+        ).fetchone()
+        extension = conn.execute("select count(*) from pg_extension where extname = 'pg_trgm'").fetchone()
+    assert tables is not None and tables[0] == 7  # 6 tables + alembic_version
+    assert extension is not None and extension[0] == 1

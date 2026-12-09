@@ -1,0 +1,623 @@
+{
+  "source_type": "contract_ledger",
+  "file": "contract_ledger_40.csv",
+  "sha256": "51f2fc260ecb0826096f6e15766b42c115bd09e1c449d62050c335c4e35ff419",
+  "as_of": "2026-12-09",
+  "headers": {
+    "amount_fen": "含税金额",
+    "company": "客户名称",
+    "contract_no": "合同号",
+    "contract_type": "合同类型",
+    "credit_code": "统一社会信用代码",
+    "deposit_fen": "保证金",
+    "end_on": "到期日",
+    "handler": "经办人",
+    "payment_cycle": "付款方式",
+    "remark": "备注",
+    "renewal_source_no": "原合同编号",
+    "signed_on": "签署日期",
+    "start_on": "生效日",
+    "status": "合同状态",
+    "tax_rate_bp": "税率",
+    "title": "合同名称"
+  },
+  "ignored_columns": [],
+  "duplicated_columns": [],
+  "summary": {
+    "rows": 40,
+    "create": 37,
+    "update": 0,
+    "reject": 3,
+    "error_rows": 3,
+    "warning_rows": 5,
+    "issues": 8
+  },
+  "by_code": {
+    "COMPANY_UNMATCHED": 1,
+    "CONTRACT_NO_MISSING": 1,
+    "DATE_ORDER": 1,
+    "HANDLER_UNKNOWN": 1,
+    "RENEWAL_REF_MISSING": 1,
+    "SIGNED_AFTER_END": 1,
+    "STATUS_DATE_CONFLICT": 1,
+    "TERM_TOO_LONG": 1
+  },
+  "rows": [
+    {
+      "row_no": 2,
+      "action": "create",
+      "contract_no": "MC-2023-0001",
+      "company_matched": true,
+      "status": "expired",
+      "amount_fen": 12000000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "annual",
+      "deposit_fen": 1200000,
+      "renewed_from": null,
+      "issues": []
+    },
+    {
+      "row_no": 3,
+      "action": "create",
+      "contract_no": "MC-2023-0002",
+      "company_matched": true,
+      "status": "expired",
+      "amount_fen": 600000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "quarterly",
+      "deposit_fen": 600000,
+      "renewed_from": null,
+      "issues": []
+    },
+    {
+      "row_no": 4,
+      "action": "create",
+      "contract_no": "MC-2023-0003",
+      "company_matched": true,
+      "status": "expired",
+      "amount_fen": 12500050,
+      "tax_rate_bp": 600,
+      "payment_cycle": "monthly",
+      "deposit_fen": 0,
+      "renewed_from": null,
+      "issues": []
+    },
+    {
+      "row_no": 5,
+      "action": "create",
+      "contract_no": "MC-2023-0004",
+      "company_matched": true,
+      "status": "expired",
+      "amount_fen": 380000,
+      "tax_rate_bp": 0,
+      "payment_cycle": "one_time",
+      "deposit_fen": 380000,
+      "renewed_from": null,
+      "issues": []
+    },
+    {
+      "row_no": 6,
+      "action": "create",
+      "contract_no": "MC-2023-0005",
+      "company_matched": true,
+      "status": "expired",
+      "amount_fen": 880000,
+      "tax_rate_bp": null,
+      "payment_cycle": "semiannual",
+      "deposit_fen": null,
+      "renewed_from": null,
+      "issues": []
+    },
+    {
+      "row_no": 7,
+      "action": "create",
+      "contract_no": "MC-2023-0006",
+      "company_matched": true,
+      "status": "renewed",
+      "amount_fen": 9600000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "annual",
+      "deposit_fen": 960000,
+      "renewed_from": null,
+      "issues": []
+    },
+    {
+      "row_no": 8,
+      "action": "create",
+      "contract_no": "MC-2023-0007",
+      "company_matched": true,
+      "status": "renewed",
+      "amount_fen": 2400000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "monthly",
+      "deposit_fen": 200000,
+      "renewed_from": null,
+      "issues": []
+    },
+    {
+      "row_no": 9,
+      "action": "create",
+      "contract_no": "MC-2024-0007",
+      "company_matched": true,
+      "status": "renewed",
+      "amount_fen": 2500000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "monthly",
+      "deposit_fen": 200000,
+      "renewed_from": "MC-2023-0007",
+      "issues": []
+    },
+    {
+      "row_no": 10,
+      "action": "create",
+      "contract_no": "MC-2025-0007",
+      "company_matched": true,
+      "status": "active",
+      "amount_fen": 2600000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "monthly",
+      "deposit_fen": 200000,
+      "renewed_from": "MC-2024-0007",
+      "issues": []
+    },
+    {
+      "row_no": 11,
+      "action": "create",
+      "contract_no": "MC-2024-0010",
+      "company_matched": true,
+      "status": "expired",
+      "amount_fen": 6000000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "annual",
+      "deposit_fen": 600000,
+      "renewed_from": null,
+      "issues": []
+    },
+    {
+      "row_no": 12,
+      "action": "create",
+      "contract_no": "MC-2024-0011",
+      "company_matched": true,
+      "status": "active",
+      "amount_fen": 18000000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "quarterly",
+      "deposit_fen": 2250000,
+      "renewed_from": null,
+      "issues": []
+    },
+    {
+      "row_no": 13,
+      "action": "create",
+      "contract_no": "MC-2024-0012",
+      "company_matched": true,
+      "status": "expired",
+      "amount_fen": 1200000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "one_time",
+      "deposit_fen": 0,
+      "renewed_from": null,
+      "issues": [
+        {
+          "code": "HANDLER_UNKNOWN",
+          "level": "warning",
+          "field": "handler",
+          "message": "经办人未找到：钱多"
+        }
+      ]
+    },
+    {
+      "row_no": 14,
+      "action": "create",
+      "contract_no": "MC-2024-0013",
+      "company_matched": true,
+      "status": "expired",
+      "amount_fen": 4500000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "semiannual",
+      "deposit_fen": 450000,
+      "renewed_from": null,
+      "issues": []
+    },
+    {
+      "row_no": 15,
+      "action": "create",
+      "contract_no": "MC-2024-0014",
+      "company_matched": true,
+      "status": "expired",
+      "amount_fen": 7200000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "annual",
+      "deposit_fen": 720000,
+      "renewed_from": null,
+      "issues": []
+    },
+    {
+      "row_no": 16,
+      "action": "create",
+      "contract_no": "MC-2024-0015",
+      "company_matched": true,
+      "status": "expired",
+      "amount_fen": 1800000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "monthly",
+      "deposit_fen": 180000,
+      "renewed_from": null,
+      "issues": []
+    },
+    {
+      "row_no": 17,
+      "action": "create",
+      "contract_no": "MC-2024-0016",
+      "company_matched": true,
+      "status": "expired",
+      "amount_fen": 24000000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "quarterly",
+      "deposit_fen": 3000000,
+      "renewed_from": null,
+      "issues": []
+    },
+    {
+      "row_no": 18,
+      "action": "create",
+      "contract_no": "SC-2025-0101",
+      "company_matched": true,
+      "status": "active",
+      "amount_fen": 13200000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "annual",
+      "deposit_fen": 1320000,
+      "renewed_from": null,
+      "issues": []
+    },
+    {
+      "row_no": 19,
+      "action": "create",
+      "contract_no": "SC-2025-0102",
+      "company_matched": true,
+      "status": "expired",
+      "amount_fen": 1500000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "one_time",
+      "deposit_fen": 0,
+      "renewed_from": null,
+      "issues": []
+    },
+    {
+      "row_no": 20,
+      "action": "create",
+      "contract_no": "SC-2025-0103",
+      "company_matched": true,
+      "status": "expired",
+      "amount_fen": 900000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "monthly",
+      "deposit_fen": 90000,
+      "renewed_from": null,
+      "issues": []
+    },
+    {
+      "row_no": 21,
+      "action": "create",
+      "contract_no": "SC-2025-0104",
+      "company_matched": true,
+      "status": "expired",
+      "amount_fen": 2800000,
+      "tax_rate_bp": 0,
+      "payment_cycle": "one_time",
+      "deposit_fen": 280000,
+      "renewed_from": null,
+      "issues": []
+    },
+    {
+      "row_no": 22,
+      "action": "create",
+      "contract_no": "SC-2025-0105",
+      "company_matched": true,
+      "status": "active",
+      "amount_fen": 11880000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "annual",
+      "deposit_fen": 1188000,
+      "renewed_from": null,
+      "issues": []
+    },
+    {
+      "row_no": 23,
+      "action": "create",
+      "contract_no": "SC-2025-0106",
+      "company_matched": true,
+      "status": "active",
+      "amount_fen": 36000000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "quarterly",
+      "deposit_fen": 4500000,
+      "renewed_from": null,
+      "issues": []
+    },
+    {
+      "row_no": 24,
+      "action": "create",
+      "contract_no": "SC-2025-0107",
+      "company_matched": true,
+      "status": "expired",
+      "amount_fen": 2700000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "monthly",
+      "deposit_fen": 225000,
+      "renewed_from": null,
+      "issues": []
+    },
+    {
+      "row_no": 25,
+      "action": "create",
+      "contract_no": "SC-2025-0108",
+      "company_matched": true,
+      "status": "terminated",
+      "amount_fen": 660000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "one_time",
+      "deposit_fen": 0,
+      "renewed_from": null,
+      "issues": []
+    },
+    {
+      "row_no": 26,
+      "action": "create",
+      "contract_no": "MC-2026-0201",
+      "company_matched": true,
+      "status": "active",
+      "amount_fen": 15000000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "annual",
+      "deposit_fen": 1500000,
+      "renewed_from": null,
+      "issues": []
+    },
+    {
+      "row_no": 27,
+      "action": "create",
+      "contract_no": "MC-2026-0202",
+      "company_matched": true,
+      "status": "active",
+      "amount_fen": 42000000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "quarterly",
+      "deposit_fen": 5250000,
+      "renewed_from": null,
+      "issues": []
+    },
+    {
+      "row_no": 28,
+      "action": "create",
+      "contract_no": "MC-2026-0203",
+      "company_matched": true,
+      "status": "draft",
+      "amount_fen": 3600000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "one_time",
+      "deposit_fen": 360000,
+      "renewed_from": null,
+      "issues": []
+    },
+    {
+      "row_no": 29,
+      "action": "create",
+      "contract_no": "MC-2026-0204",
+      "company_matched": true,
+      "status": "draft",
+      "amount_fen": 3000000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "monthly",
+      "deposit_fen": 250000,
+      "renewed_from": null,
+      "issues": []
+    },
+    {
+      "row_no": 30,
+      "action": "create",
+      "contract_no": "MC-2026-0205",
+      "company_matched": true,
+      "status": "active",
+      "amount_fen": 1250000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "semiannual",
+      "deposit_fen": 125000,
+      "renewed_from": null,
+      "issues": [
+        {
+          "code": "STATUS_DATE_CONFLICT",
+          "level": "warning",
+          "field": "status",
+          "message": "状态 active 与日期推导出的 expired 矛盾（参考日 2026-12-09）"
+        }
+      ]
+    },
+    {
+      "row_no": 31,
+      "action": "create",
+      "contract_no": "MC-2026-0206",
+      "company_matched": true,
+      "status": "active",
+      "amount_fen": 8800000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "annual",
+      "deposit_fen": 880000,
+      "renewed_from": null,
+      "issues": []
+    },
+    {
+      "row_no": 32,
+      "action": "create",
+      "contract_no": "MC-2026-0207",
+      "company_matched": true,
+      "status": "active",
+      "amount_fen": 2100000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "monthly",
+      "deposit_fen": 175000,
+      "renewed_from": null,
+      "issues": []
+    },
+    {
+      "row_no": 33,
+      "action": "create",
+      "contract_no": "MC-2026-0208",
+      "company_matched": true,
+      "status": "active",
+      "amount_fen": 60000000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "quarterly",
+      "deposit_fen": 5000000,
+      "renewed_from": null,
+      "issues": []
+    },
+    {
+      "row_no": 34,
+      "action": "create",
+      "contract_no": "LONG-2019-0001",
+      "company_matched": true,
+      "status": "active",
+      "amount_fen": 30000000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "annual",
+      "deposit_fen": 2500000,
+      "renewed_from": null,
+      "issues": [
+        {
+          "code": "TERM_TOO_LONG",
+          "level": "warning",
+          "field": "end_on",
+          "message": "期限超过 10 年：2019-07-01 ~ 2031-06-30"
+        }
+      ]
+    },
+    {
+      "row_no": 35,
+      "action": "create",
+      "contract_no": "SIGN-2020-0001",
+      "company_matched": true,
+      "status": "expired",
+      "amount_fen": 8000000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "annual",
+      "deposit_fen": 800000,
+      "renewed_from": null,
+      "issues": [
+        {
+          "code": "SIGNED_AFTER_END",
+          "level": "warning",
+          "field": "signed_on",
+          "message": "签订日期 2026-02-01 晚于结束日期 2026-01-31"
+        }
+      ]
+    },
+    {
+      "row_no": 36,
+      "action": "create",
+      "contract_no": "REN-2025-0001",
+      "company_matched": true,
+      "status": "active",
+      "amount_fen": 990000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "one_time",
+      "deposit_fen": 0,
+      "renewed_from": "REN-2024-9999",
+      "issues": [
+        {
+          "code": "RENEWAL_REF_MISSING",
+          "level": "warning",
+          "field": "renewal_source_no",
+          "message": "续签自的原合同编号 REN-2024-9999 不在本次台账中，也未在已有合同中找到"
+        }
+      ]
+    },
+    {
+      "row_no": 37,
+      "action": "create",
+      "contract_no": "MC20250300",
+      "company_matched": true,
+      "status": "active",
+      "amount_fen": 7500000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "annual",
+      "deposit_fen": 750000,
+      "renewed_from": null,
+      "issues": []
+    },
+    {
+      "row_no": 38,
+      "action": "create",
+      "contract_no": "MC-2025-0301",
+      "company_matched": true,
+      "status": "expired",
+      "amount_fen": 1650000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "monthly",
+      "deposit_fen": 137500,
+      "renewed_from": null,
+      "issues": []
+    },
+    {
+      "row_no": 39,
+      "action": "reject",
+      "contract_no": null,
+      "company_matched": true,
+      "status": "active",
+      "amount_fen": 10000000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "annual",
+      "deposit_fen": 1000000,
+      "renewed_from": null,
+      "issues": [
+        {
+          "code": "CONTRACT_NO_MISSING",
+          "level": "error",
+          "field": "contract_no",
+          "message": "合同编号为空，无法建立自然键"
+        }
+      ]
+    },
+    {
+      "row_no": 40,
+      "action": "reject",
+      "contract_no": "MC-2026-0999",
+      "company_matched": false,
+      "status": "active",
+      "amount_fen": 6400000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "annual",
+      "deposit_fen": 640000,
+      "renewed_from": null,
+      "issues": [
+        {
+          "code": "COMPANY_UNMATCHED",
+          "level": "error",
+          "field": "company",
+          "message": "签约主体未匹配到已有企业：上海云栖文化传播有限公司（不自动新建企业）"
+        }
+      ]
+    },
+    {
+      "row_no": 41,
+      "action": "reject",
+      "contract_no": "MC-2026-1000",
+      "company_matched": true,
+      "status": "draft",
+      "amount_fen": 1800000,
+      "tax_rate_bp": 600,
+      "payment_cycle": "one_time",
+      "deposit_fen": 180000,
+      "renewed_from": null,
+      "issues": [
+        {
+          "code": "DATE_ORDER",
+          "level": "error",
+          "field": "start_on",
+          "message": "开始日期 2027-03-01 晚于结束日期 2026-12-31"
+        }
+      ]
+    }
+  ]
+}

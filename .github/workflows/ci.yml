@@ -1,0 +1,64 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  gate:
+    name: gate (python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12"]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci_local_pw
+          POSTGRES_DB: qa_3088
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d qa_3088"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://postgres:ci_local_pw@127.0.0.1:5432/qa_3088
+      CONTRACT_LEDGER_AS_OF: "2026-12-09"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+      - name: Migration from an empty database
+        run: |
+          python -m alembic upgrade head
+          python -m alembic check
+      - name: Lint
+        run: python -m ruff check --force-exclude crm tests
+      - name: Types
+        run: python -m mypy crm tests
+      - name: Tests (PostgreSQL 16, TCP + SCRAM)
+        run: python -m pytest -q
+      - name: Sample dry run matches the answer file
+        run: |
+          python -m crm.importers.contract_ledger samples/contract_ledger_40.csv \
+            --companies samples/companies.csv --staff samples/staff.csv \
+            --as-of 2026-12-09 --out /tmp/sample.json
+          python - <<'PY'
+          import json
+          produced = json.load(open("/tmp/sample.json", encoding="utf-8"))
+          expected = json.load(open("samples/expected_result.json", encoding="utf-8"))
+          assert produced == expected, "sample dry run diverged from expected_result.json"
+          print("sample dry run == samples/expected_result.json",
+                f"({produced['summary']['rows']} rows, {produced['summary']['reject']} rejected)")
+          PY
