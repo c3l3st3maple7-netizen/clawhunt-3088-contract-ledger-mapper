@@ -23,7 +23,7 @@
 postgres: PostgreSQL 16.4 on x86_64-pc-linux-gnu ...
 All checks passed!                      # ruff
 Success: no issues found in 21 source files   # mypy
-75 passed in 130.10s                    # pytest（含 alembic up/down 往返、数据安全用例）
+75 passed in 129.87s                    # pytest（含 alembic up/down 往返、数据安全用例）
 ```
 
 原始输出见 [`docs/test-results.txt`](docs/test-results.txt)；复现步骤见 [`docs/reproduce.md`](docs/reproduce.md)。

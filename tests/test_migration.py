@@ -26,18 +26,26 @@ def _parts() -> dict[str, str]:
     }
 
 
-@pytest.fixture()
-def scratch_database() -> Iterator[str]:
+def connect(parts: dict[str, str], database: str):
+    """Connect with keyword arguments: no conninfo string to mis-parse."""
     import psycopg
 
+    return psycopg.connect(
+        host=parts["host"],
+        port=parts["port"],
+        user=parts["user"],
+        password=parts["password"] or None,
+        dbname=database,
+    )
+
+
+@pytest.fixture()
+def scratch_database() -> Iterator[str]:
     parts = _parts()
     name = f"qa_3088_mig_{uuid.uuid4().hex[:8]}"
-    admin = (
-        f"host={parts['host']} port={parts['port']} user={parts['user']} "
-        f"password={parts['password']} dbname=postgres"
-    )
     try:
-        with psycopg.connect(admin, autocommit=True) as conn:
+        with connect(parts, "postgres") as conn:
+            conn.autocommit = True
             conn.execute(f'CREATE DATABASE "{name}"')
     except Exception as exc:  # pragma: no cover - depends on role privileges
         pytest.skip(f"cannot create a scratch database: {exc}")
@@ -46,7 +54,8 @@ def scratch_database() -> Iterator[str]:
         f"{parts['host']}:{parts['port']}/{name}"
     )
     yield url
-    with psycopg.connect(admin, autocommit=True) as conn:
+    with connect(parts, "postgres") as conn:
+        conn.autocommit = True
         conn.execute(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
 
 
@@ -77,15 +86,10 @@ def test_migration_round_trip(scratch_database: str) -> None:
     again = run_alembic(scratch_database, "upgrade", "head")
     assert again.returncode == 0, again.stderr
 
-    import psycopg
-
     parts = _parts()
     name = scratch_database.rsplit("/", 1)[-1]
-    conninfo = (
-        f"host={parts['host']} port={parts['port']} user={parts['user']} "
-        f"password={parts['password']} dbname={name}"
-    )
-    with psycopg.connect(conninfo) as conn:
+    with connect(parts, name) as conn:
+        assert conn.execute("select current_database()").fetchone() == (name,)
         tables = conn.execute(
             "select count(*) from information_schema.tables where table_schema = 'public'"
         ).fetchone()
