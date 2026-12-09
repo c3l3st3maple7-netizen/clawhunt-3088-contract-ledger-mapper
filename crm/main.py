@@ -41,6 +41,27 @@ SessionDep = Annotated[Session, Depends(get_session)]
 Mode = Literal["dry_run", "commit"]
 
 
+def org_scope(
+    org_id: uuid.UUID,
+    x_org_id: Annotated[str | None, Header(alias="X-Org-Id")] = None,
+) -> uuid.UUID:
+    """Bind the request to the organisation the gateway authenticated.
+
+    The workbench gateway authenticates the operator and forwards the organisation
+    it is allowed to act on; a service that trusted the path alone would let any
+    caller read another tenant's imports by editing the URL.
+    """
+    if x_org_id is None or not x_org_id.strip():
+        raise HTTPException(status_code=400, detail="X-Org-Id header is required")
+    try:
+        claimed = uuid.UUID(x_org_id)
+    except ValueError:
+        raise HTTPException(status_code=403, detail="X-Org-Id is not a valid organisation id") from None
+    if claimed != org_id:
+        raise HTTPException(status_code=403, detail="the caller may not act on this organisation")
+    return org_id
+
+
 def error_response(code: str, message: str, status_code: int) -> JSONResponse:
     return JSONResponse(status_code=status_code, content={"error": {"code": code, "message": message}})
 
@@ -63,6 +84,7 @@ def healthz() -> dict[str, str]:
 def prerequisites_for(
     org_id: uuid.UUID,
     session: SessionDep,
+    _scope: Annotated[uuid.UUID, Depends(org_scope)],
     source: str = Query(default="contract_ledger", max_length=32),
 ) -> dict[str, object]:
     required = REQUIRED_PREREQUISITE.get(source)
@@ -81,6 +103,7 @@ def prerequisites_for(
 async def upload_contract_ledger(
     org_id: uuid.UUID,
     session: SessionDep,
+    _scope: Annotated[uuid.UUID, Depends(org_scope)],
     file: Annotated[UploadFile, File(description="contract ledger CSV")],
     mode: Mode = Query(default="dry_run"),
     site_id: uuid.UUID | None = Query(default=None),
@@ -126,7 +149,12 @@ async def upload_contract_ledger(
 
 
 @app.get("/api/v1/orgs/{org_id}/imports/{batch_id}")
-def get_batch(org_id: uuid.UUID, batch_id: uuid.UUID, session: SessionDep) -> dict[str, object]:
+def get_batch(
+    org_id: uuid.UUID,
+    batch_id: uuid.UUID,
+    session: SessionDep,
+    _scope: Annotated[uuid.UUID, Depends(org_scope)],
+) -> dict[str, object]:
     batch = session.scalar(
         select(ImportBatch).where(
             ImportBatch.id == batch_id,
@@ -171,14 +199,14 @@ def get_batch(org_id: uuid.UUID, batch_id: uuid.UUID, session: SessionDep) -> di
 def search_companies(
     org_id: uuid.UUID,
     session: SessionDep,
+    _scope: Annotated[uuid.UUID, Depends(org_scope)],
     q: str = Query(min_length=1, max_length=120),
     limit: int = Query(default=10, ge=1, le=50),
 ) -> dict[str, object]:
     """Search existing companies by name or credit code, scoped to the tenant.
 
-    Ranking is exact name, then name prefix, then any position; the trigram index
-    on crm_company.name accelerates the LIKE filter. Input is escaped so a query
-    cannot inject LIKE wildcards.
+    Ranking is exact name, then name prefix, then any position, both over the
+    (org_id, name) index. Input is escaped so a query cannot inject LIKE wildcards.
     """
     needle = q.strip()
     escaped = needle.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")

@@ -36,12 +36,6 @@ class Company(Base, TenantMixin):
             postgresql_where=text("deleted_at IS NULL AND credit_code IS NOT NULL"),
         ),
         Index("ix_crm_company_org_name", "org_id", "name"),
-        Index(
-            "ix_crm_company_name_trgm",
-            "name",
-            postgresql_using="gin",
-            postgresql_ops={"name": "gin_trgm_ops"},
-        ),
     )
 
 

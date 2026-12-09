@@ -30,7 +30,7 @@ sh scripts/test.sh
 4. `ruff` → `mypy` → `pytest`；
 5. 退出时 `scripts/pg_stop.sh` 关闭实例（不留残余 postgres 进程）。
 
-实测输出见 `docs/test-results.txt`（`75 passed`）。
+实测输出见 `docs/test-results.txt`（`77 passed`）。
 
 ## 层 3 — 真实 HTTP 端点
 

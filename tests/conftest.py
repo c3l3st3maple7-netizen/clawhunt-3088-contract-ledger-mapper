@@ -47,8 +47,6 @@ TABLES = (
 @pytest.fixture(scope="session")
 def engine() -> Iterator[Engine]:
     engine = core.get_engine()
-    with engine.begin() as conn:
-        conn.execute(text("CREATE EXTENSION IF NOT EXISTS pg_trgm"))
     core.Base.metadata.create_all(engine)
     yield engine
 
@@ -71,7 +69,9 @@ def session(engine: Engine, truncate_all: None) -> Iterator[Session]:
 
 @pytest.fixture()
 def client(session: Session) -> Iterator[TestClient]:
-    with TestClient(app, headers={"X-User-Id": "tester-3088"}) as test_client:
+    with TestClient(
+        app, headers={"X-User-Id": "tester-3088", "X-Org-Id": str(ORG_ID)}
+    ) as test_client:
         yield test_client
 
 

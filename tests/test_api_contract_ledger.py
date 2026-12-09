@@ -86,8 +86,42 @@ def test_batch_detail_is_tenant_scoped(session, client) -> None:  # noqa: ANN001
     rejected = [row for row in payload["rows"] if row["action"] == "reject"]
     assert len(rejected) == 3
 
-    other = client.get(f"/api/v1/orgs/{OTHER_ORG_ID}/imports/{batch_id}")
+    # A caller scoped to another organisation cannot even ask about this one.
+    forbidden = client.get(f"/api/v1/orgs/{OTHER_ORG_ID}/imports/{batch_id}")
+    assert forbidden.status_code == 403
+
+    # Scoped to that organisation, the batch simply does not exist here.
+    other = client.get(
+        f"/api/v1/orgs/{OTHER_ORG_ID}/imports/{batch_id}",
+        headers={"X-Org-Id": str(OTHER_ORG_ID)},
+    )
     assert other.status_code == 404
+
+
+def test_org_header_is_required(session, client) -> None:  # noqa: ANN001
+    seed_all(session)
+
+    response = client.get(
+        f"/api/v1/orgs/{ORG_ID}/imports/prerequisites", headers={"X-Org-Id": ""}
+    )
+
+    assert response.status_code == 400
+
+
+def test_org_header_must_match_the_path(session, client) -> None:  # noqa: ANN001
+    seed_all(session)
+
+    response = client.get(
+        f"/api/v1/orgs/{ORG_ID}/imports/prerequisites",
+        headers={"X-Org-Id": str(OTHER_ORG_ID)},
+    )
+
+    assert response.status_code == 403
+
+    bad = client.get(
+        f"/api/v1/orgs/{ORG_ID}/imports/prerequisites", headers={"X-Org-Id": "not-a-uuid"}
+    )
+    assert bad.status_code == 403
 
 
 def test_unknown_batch_is_404(session, client) -> None:  # noqa: ANN001

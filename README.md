@@ -2,8 +2,8 @@
 
 合同台账（`source_type=contract_ledger`）的历史数据清洗与导入：把一张"一列四个名字、金额写成 ￥1,200.00、税率写成 6%"的台账，变成要么说明**这一行为什么不可信**、要么写入一份**金额能对得上的合同**。
 
-- 技术栈：Python 3.11+ / FastAPI / SQLAlchemy 2 / Alembic / PostgreSQL 16（`pg_trgm` 扩展）
-- 交付：`crm/importers/` 映射器、列名别名表、40 行虚构样例与预期答案文件、75 个测试、README（字段对照与问题代码表）、`docs/test-results.txt`
+- 技术栈：Python 3.11+ / FastAPI / SQLAlchemy 2 / Alembic / PostgreSQL 16（迁移不安装任何扩展，见第 12 节）
+- 交付：`crm/importers/` 映射器、列名别名表、40 行虚构样例与预期答案文件、77 个测试、README（字段对照与问题代码表）、`docs/test-results.txt`
 
 ---
 
@@ -23,7 +23,7 @@
 postgres: PostgreSQL 16.4 on x86_64-pc-linux-gnu ...
 All checks passed!                      # ruff
 Success: no issues found in 21 source files   # mypy
-75 passed in 134.52s                    # pytest（含 alembic up/down 往返、数据安全用例）
+77 passed in 132.96s                    # pytest（含 alembic up/down 往返、数据安全用例）
 ```
 
 原始输出见 [`docs/test-results.txt`](docs/test-results.txt)；复现步骤见 [`docs/reproduce.md`](docs/reproduce.md)。
@@ -39,7 +39,7 @@ export DATABASE_URL='postgresql+psycopg://USER:PASSWORD@127.0.0.1:5432/DATABASE'
 export ORG_ID='<组织 UUID>'          # 可选：CLI 与接口也可以显式传参
 export CONTRACT_LEDGER_AS_OF=2026-12-09   # 可选：状态推导的参考日（不设则取当前日期，时区见下）
 
-python3 -m alembic upgrade head           # 6 张表 + pg_trgm
+python3 -m alembic upgrade head           # 6 张表，不安装任何扩展
 python3 -m alembic check                  # No new upgrade operations detected.
 
 # 一条命令跑完整质量门（起 PostgreSQL 16 → 空库迁移 → ruff → mypy → pytest）
@@ -223,7 +223,10 @@ cmp /tmp/report.json samples/expected_result.json && echo "与答案文件逐字
 | `GET /api/v1/orgs/{org_id}/imports/{batch_id}` | 批次明细与逐行 `action` / `issues`（跨租户 404） |
 | `GET /api/v1/orgs/{org_id}/companies/search?q=&limit=` | 按名称/信用代码搜索已有企业（租户内），LIKE 通配符已转义 |
 
-`X-User-Id` 请求头写入 `created_by`。
+两个请求头由工作台网关注入，服务端强制校验：
+
+- `X-Org-Id`（必填）：网关鉴权后该操作者被允许操作的组织，必须与路径里的 `org_id` 一致，否则 `403`；缺失 `400`。只信路径等于任何调用方改个 URL 就能读别的租户的导入批次，所以这里不只看路径。
+- `X-User-Id`（可选）：写入 `created_by`。
 
 关键顺序：**先检查会员名册批次，再读文件内容**。名册未提交时，即使上传的是一个坏文件，也返回 `422 PREREQUISITE_MISSING` 而不是解析错误（`test_prerequisite_checked_before_the_file_is_parsed`）。
 
@@ -254,11 +257,11 @@ cmp /tmp/report.json samples/expected_result.json && echo "与答案文件逐字
 
 ---
 
-## 9. 数据模型（6 张表，Alembic 单版本 `555bd055b459`）
+## 9. 数据模型（6 张表，Alembic 单版本 `70f51f52e43a`）
 
 | 表 | 用途 | 关键约束 |
 | --- | --- | --- |
-| `crm_company` | 已有会员企业（本单只读） | `(org_id, credit_code)` 有效行唯一；`name` 上有 `pg_trgm` GIN 索引 |
+| `crm_company` | 已有会员企业（本单只读） | `(org_id, credit_code)` 有效行唯一；`(org_id, name)` 普通索引 |
 | `crm_staff_user` | 经办人（本单只读） | `(org_id, employee_no)` 有效行唯一 |
 | `crm_contract` | 合同 | `(org_id, contract_no)` 有效行部分唯一；金额/押金/税率/类型/周期/状态 CHECK；`start_on <= end_on`；`renewed_from_id <> id` |
 | `crm_import_batch` | 一次上传（含会员名册批次） | `source_type ∈ {member_roster, contract_ledger}`，`status ∈ {validating, committed, failed}` |
@@ -290,6 +293,8 @@ cmp /tmp/report.json samples/expected_result.json && echo "与答案文件逐字
 - 仓库内全部为**虚构数据**：14 家虚构企业、5 位虚构经办人、40 行虚构合同；不含真实个人信息、企业信息、手机号、邮箱，不含客户名称。
 - 无任何境外第三方 SDK，包内没有 HTTP 客户端；测试断言 `crm/` 下不出现 `requests./httpx./urllib.request/aiohttp/socket` 等出站调用（`tests/test_privacy.py`）。
 - 凭据只从环境变量读取；仓库里唯一的 DSN 形态字符串是本地 QA 占位口令 `poc_local_pw@127.0.0.1`，测试断言"不存在非本地、非占位口令的连接串"。
+- 迁移不创建任何扩展：私有化部署的数据库账号不必是超级用户（`tests/test_migration.py` 断言迁移后不存在 `pg_trgm`/`vector` 扩展）。
+- 租户边界两道：网关注入的 `X-Org-Id` 必须与路径一致（403/400），且每条 SQL 都带 `org_id`。
 - 上传大小、行数上限由环境变量控制；文件名不参与任何路径拼接；CSV 用 `csv.reader` 解析，不做公式/宏执行。
 - 导入在一个事务里完成；同组织并发导入以 `pg_advisory_xact_lock` 串行化，避免自然键竞争产生重复合同（`test_concurrent_imports_serialise_on_the_natural_key`）。
 - 软删除：合同、企业、经办人、批次、行都带 `deleted_at`，查询一律排除软删除行。
@@ -301,7 +306,7 @@ cmp /tmp/report.json samples/expected_result.json && echo "与答案文件逐字
 1. **只收 CSV**（UTF-8/带 BOM，或 GB18030），不接受 `.xlsx`。台账从 Excel"另存为 CSV"即可；xlsx 直读需要额外依赖，未在本单范围内。
 2. **税率的三种写法之外不做猜测**：`6个点`、`6‰`、`0.06%` 之类不在规则内，按 `TAX_RATE_INVALID` 报出让人工确认，而不是自动换算出可能错误的费率。
 3. **同名企业没有信用代码时不猜**：按 `COMPANY_UNMATCHED` 报出。宁可让人补一列信用代码，也不把合同挂到错误的企业上。
-4. **`pg_trgm` 与中日韩字符**：本机 PostgreSQL 的 `LC_CTYPE` 为 `C` 时，`similarity()` 对中文名称返回 0（不产生三元组）。因此公司搜索使用 `ILIKE`（名称/信用代码），trigram GIN 索引作为 LIKE 加速存在；功能正确性不依赖 locale（`test_company_search_by_name_and_credit_code` 在 C locale 下通过）。
+4. **不安装任何 PostgreSQL 扩展**：本单没有向量检索，不需要 `pgvector`（那是项目其他模块的依赖）；也不装 `pg_trgm`——它需要超级用户权限，而客户是私有化部署，迁移不该假设有这种权限。企业搜索因此用 `ILIKE`（名称/信用代码）加 `(org_id, name)` 索引；`LC_CTYPE=C` 时 `similarity()` 对中文本就返回 0，装了也用不上（`test_company_search_by_name_and_credit_code` 覆盖名称与信用代码两条路径）。
 5. **状态推导需要一个参考日**：`CONTRACT_LEDGER_AS_OF` 固定它。答案文件固定为 `2026-12-09`；生产环境不设时取 `Asia/Shanghai` 的当天。
 6. **合同金额为负、或写成"12万元"一律拒绝**：红冲/退款应作为单独单据；带万/亿单位的金额需要人工确认数量级，不做自动换算。
 7. **`row_no` 是物理行号**：一条记录内部若有换行（带引号的多行单元格），行号取该记录结束的那一行。
@@ -321,9 +326,9 @@ crm/
     prerequisites.py       会员名册批次前置条件
     crm_stub.py            CRM 端口：DbCrm（本单表）与 InMemoryCrm（离线夹具）
     contract_ledger.py     ContractLedgerMapper：parse → resolve → dry_run / commit + CLI
-migrations/                Alembic（单版本，含 CREATE EXTENSION pg_trgm）
+migrations/                Alembic（单版本，不安装任何扩展）
 samples/                   40 行样例、别名样例、企业/经办人夹具、预期答案
-tests/                     AC 套件（50）+ 接口（12）+ 手算复核（2）+ 迁移往返（1）+ 数据安全（10）
+tests/                     AC 套件（50）+ 接口（14）+ 手算复核（2）+ 迁移往返（1）+ 数据安全（10）
 docs/                      test-results.txt、reproduce.md、sample-hand-check.md
 scripts/                   test.sh（质量门）、pg_start.sh、pg_stop.sh、build_sample.py
 .github/workflows/ci.yml   Python 3.11/3.12 × PostgreSQL 16

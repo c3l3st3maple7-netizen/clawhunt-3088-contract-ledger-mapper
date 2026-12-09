@@ -93,6 +93,10 @@ def test_migration_round_trip(scratch_database: str) -> None:
         tables = conn.execute(
             "select count(*) from information_schema.tables where table_schema = 'public'"
         ).fetchone()
-        extension = conn.execute("select count(*) from pg_extension where extname = 'pg_trgm'").fetchone()
+        extensions = conn.execute(
+            "select count(*) from pg_extension where extname in ('pg_trgm', 'vector')"
+        ).fetchone()
     assert tables is not None and tables[0] == 7  # 6 tables + alembic_version
-    assert extension is not None and extension[0] == 1
+    # The migration installs no extension: no superuser right is needed on the
+    # client's own PostgreSQL, and this ticket has no vector workload.
+    assert extensions is not None and extensions[0] == 0
