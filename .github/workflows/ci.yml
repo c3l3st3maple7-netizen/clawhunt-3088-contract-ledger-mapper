@@ -17,7 +17,9 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_PASSWORD: ci_local_pw
+          # Ephemeral container on the runner's loopback: no password is created,
+          # and no credential of any kind lives in this repository.
+          POSTGRES_HOST_AUTH_METHOD: trust
           POSTGRES_DB: qa_3088
         ports:
           - 5432:5432
@@ -27,7 +29,7 @@ jobs:
           --health-timeout 5s
           --health-retries 20
     env:
-      DATABASE_URL: postgresql+psycopg://postgres:ci_local_pw@127.0.0.1:5432/qa_3088
+      DATABASE_URL: postgresql+psycopg://postgres@127.0.0.1:5432/qa_3088
       CONTRACT_LEDGER_AS_OF: "2026-12-09"
     steps:
       - uses: actions/checkout@v4
