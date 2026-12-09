@@ -5,7 +5,9 @@
 ## 层 1 — 离线闸门（不需要数据库、不需要网络）
 
 ```sh
-python3 -m pip install -r requirements-dev.txt
+python3 -m pip install -r requirements-dev.txt   # 版本全部精确固定，无 range
+sha256sum -c SHA256SUMS                          # 样例/夹具/答案文件指纹
+make sample                                      # 预演 40 行并与 expected_result.json 逐字节比对
 python3 -m ruff check --force-exclude crm tests
 python3 -m mypy crm tests
 python3 -m pytest tests/test_privacy.py tests/test_contract_ledger_mapper.py::test_sample_reproduces_without_a_database -q

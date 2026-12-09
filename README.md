@@ -42,8 +42,11 @@ export CONTRACT_LEDGER_AS_OF=2026-12-09   # 可选：状态推导的参考日（
 python3 -m alembic upgrade head           # 6 张表，不安装任何扩展
 python3 -m alembic check                  # No new upgrade operations detected.
 
+# 离线复现答案文件（不需要数据库、不需要网络）：校验输入指纹 → 预演 → 与答案文件逐字节比对
+make sample
+
 # 一条命令跑完整质量门（起 PostgreSQL 16 → 空库迁移 → ruff → mypy → pytest）
-sh scripts/test.sh
+make gate            # 等价于 sh scripts/test.sh
 ```
 
 离线预演（不需要数据库，用仓库里的虚构企业/经办人夹具）：
@@ -69,6 +72,8 @@ cmp /tmp/report.json samples/expected_result.json && echo "与答案文件逐字
 | `CONTRACT_LEDGER_TIMEZONE` | 否 | `Asia/Shanghai` | 取"当天"用的时区 |
 | `CONTRACT_LEDGER_MAX_BYTES` | 否 | 8388608（8 MiB） | 单次上传大小上限，超出返回 `413 FILE_TOO_LARGE` |
 | `CONTRACT_LEDGER_MAX_ROWS` | 否 | 5000 | 单次上传数据行上限，超出返回 `413 ROW_LIMIT_EXCEEDED` |
+
+依赖版本全部是**精确固定**（`requirements.txt` / `requirements-dev.txt` 里没有 `>=`），配合 `SHA256SUMS`（样例、夹具、答案文件的指纹）与 `make sample`，一个离线评审不必相信我们的转述：指纹对上 + 预演输出与答案文件逐字节相同，两项都自己跑得出来。
 
 ---
 
@@ -296,6 +301,7 @@ cmp /tmp/report.json samples/expected_result.json && echo "与答案文件逐字
 - 迁移不创建任何扩展：私有化部署的数据库账号不必是超级用户（`tests/test_migration.py` 断言迁移后不存在 `pg_trgm`/`vector` 扩展）。
 - 租户边界两道：网关注入的 `X-Org-Id` 必须与路径一致（403/400），且每条 SQL 都带 `org_id`。
 - 上传大小、行数上限由环境变量控制；文件名不参与任何路径拼接；CSV 用 `csv.reader` 解析，不做公式/宏执行。
+- `sha256sum -c SHA256SUMS` 先证明样例与答案文件没被改动，再比对输出；依赖版本精确固定。
 - 导入在一个事务里完成；同组织并发导入以 `pg_advisory_xact_lock` 串行化，避免自然键竞争产生重复合同（`test_concurrent_imports_serialise_on_the_natural_key`）。
 - 软删除：合同、企业、经办人、批次、行都带 `deleted_at`，查询一律排除软删除行。
 
@@ -330,6 +336,8 @@ migrations/                Alembic（单版本，不安装任何扩展）
 samples/                   40 行样例、别名样例、企业/经办人夹具、预期答案
 tests/                     AC 套件（50）+ 接口（14）+ 手算复核（2）+ 迁移往返（1）+ 数据安全（10）
 docs/                      test-results.txt、reproduce.md、sample-hand-check.md
+Makefile                   install / sample（离线复现）/ check / migrate / gate
+SHA256SUMS                 样例与答案文件的指纹（make sample 先校验）
 scripts/                   test.sh（质量门）、pg_start.sh、pg_stop.sh、build_sample.py
 .github/workflows/ci.yml   Python 3.11/3.12 × PostgreSQL 16
 ```
